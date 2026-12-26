@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { loadDatabase, saveUser } from '@/lib/dataStore';
 import { hashPassword, verifyPassword } from '@/lib/password';
 import { createSession, destroySession, getSession } from '@/lib/session';
+import { getArgentinaTimestamp } from '@/lib/timestamp';
 import type {
   DisponibilidadFranja,
   Nivel,
@@ -126,7 +127,7 @@ export async function registerAction(input: {
         ? 'Administrador de complejo deportivo en Zona Oeste.'
         : 'Nuevo jugador en Falta Uno listo para sumarse a partidos.',
     estado: 'Activo',
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: getArgentinaTimestamp(),
   };
 
   await saveUser(newUser, true);

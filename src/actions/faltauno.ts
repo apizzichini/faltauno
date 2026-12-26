@@ -8,11 +8,14 @@ import {
   saveAvailabilityPost,
   saveCourt,
   saveMatch,
+  saveMatchResultAndScoreProde,
   saveParticipantsAndSyncMatch,
+  saveProdePrediction,
   saveRatingAndRecalculate,
   saveVenue,
 } from '@/lib/dataStore';
 import { getSession } from '@/lib/session';
+import { getArgentinaTimestamp } from '@/lib/timestamp';
 import type {
   AppBootstrapData,
   AvailabilityPost,
@@ -22,10 +25,12 @@ import type {
   MatchBooking,
   MatchEstado,
   MatchParticipant,
+  MatchResult,
   Modalidad,
   Nivel,
   PlayerRating,
   Posicion,
+  ProdePrediction,
   Venue,
 } from '@/types/faltauno';
 
@@ -63,6 +68,8 @@ export async function getBootstrapData(): Promise<AppBootstrapData> {
     matches,
     ratings: db.ratings,
     availability: db.availability,
+    prode: db.prode || [],
+    resultados: db.resultados || [],
   };
 }
 
@@ -149,7 +156,7 @@ export async function createMatchBookingAction(input: {
     organizadorWhatsapp: user?.whatsapp || venue.whatsapp,
     aliasPago: venue.aliasPago,
     notas: input.notas.trim(),
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: getArgentinaTimestamp(),
   };
 
   await saveMatch(newMatch, true);
@@ -166,7 +173,7 @@ export async function createMatchBookingAction(input: {
       input.grupoDetalle?.trim() ||
       (iniciales > 1 ? `Grupo inicial (${iniciales} jugadores)` : ''),
     estadoPago: input.esBonificado ? 'bonificado' : 'senado',
-    joinedAt: new Date().toISOString().slice(0, 10),
+    joinedAt: getArgentinaTimestamp(),
   };
 
   await saveParticipantsAndSyncMatch(matchId, (curr) => ({
@@ -209,7 +216,7 @@ export async function joinMatchAction(input: {
       invitadosCount: invitados,
       invitadosDetalle: input.invitadosDetalle.trim(),
       estadoPago: 'pendiente',
-      joinedAt: new Date().toISOString().slice(0, 10),
+      joinedAt: getArgentinaTimestamp(),
     };
 
     return { nextParticipants: [...current, newEntry] };
@@ -394,7 +401,7 @@ export async function submitPlayerRatingAction(input: {
     puntualidad: Math.min(5, Math.max(1, input.puntualidad)),
     conducta: Math.min(5, Math.max(1, input.conducta)),
     comentario: input.comentario.trim(),
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: getArgentinaTimestamp(),
   };
 
   await saveRatingAndRecalculate(rating);
@@ -427,10 +434,97 @@ export async function publishAvailabilityAction(input: {
     mensaje: input.mensaje.trim(),
     whatsapp: input.whatsapp.replace(/[^\d]/g, '') || '5491100000000',
     activo: true,
-    createdAt: new Date().toISOString().slice(0, 10),
+    createdAt: getArgentinaTimestamp(),
   };
 
   await saveAvailabilityPost(post);
+  revalidatePath('/');
+  return { success: true };
+}
+
+export async function submitProdePredictionAction(input: {
+  matchId: string;
+  golesClaro: number;
+  golesOscuro: number;
+  mvpNombre: string;
+}) {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Iniciá sesión para jugar al Prode y sumar puntos.' };
+  }
+
+  const { db } = await loadDatabase();
+  const match = db.matches.find((m) => m.id === input.matchId);
+  if (!match) return { error: 'Partido no encontrado.' };
+
+  const alreadyResult = (db.resultados || []).some(
+    (r) => r.matchId === input.matchId
+  );
+  if (alreadyResult) {
+    return { error: 'Este partido ya tiene resultado oficial cargado.' };
+  }
+
+  const prediction: ProdePrediction = {
+    id: `prd-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    matchId: input.matchId,
+    userId: session.user.id,
+    userNombre: session.user.nombre,
+    userApodo: session.user.apodo,
+    golesClaro: Math.max(0, Math.min(30, Math.round(input.golesClaro))),
+    golesOscuro: Math.max(0, Math.min(30, Math.round(input.golesOscuro))),
+    mvpNombre: input.mvpNombre.trim(),
+    puntosGanados: 0,
+    evaluado: false,
+    createdAt: getArgentinaTimestamp(),
+  };
+
+  await saveProdePrediction(prediction);
+  revalidatePath('/');
+  return { success: true };
+}
+
+export async function saveMatchResultAction(input: {
+  matchId: string;
+  golesClaro: number;
+  golesOscuro: number;
+  mvpNombre: string;
+  premioExtra: string;
+  equipoClaroIds: string[];
+  equipoOscuroIds: string[];
+}) {
+  const session = await getSession();
+  if (!session) {
+    return { error: 'Iniciá sesión para cargar el resultado del partido.' };
+  }
+
+  const { db } = await loadDatabase();
+  const match = db.matches.find((m) => m.id === input.matchId);
+  if (!match) return { error: 'Partido no encontrado.' };
+
+  const golesClaro = Math.max(0, Math.min(30, Math.round(input.golesClaro)));
+  const golesOscuro = Math.max(0, Math.min(30, Math.round(input.golesOscuro)));
+  const ganador: MatchResult['ganador'] =
+    golesClaro > golesOscuro
+      ? 'claro'
+      : golesOscuro > golesClaro
+      ? 'oscuro'
+      : 'empate';
+
+  const result: MatchResult = {
+    id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    matchId: input.matchId,
+    golesClaro,
+    golesOscuro,
+    ganador,
+    mvpNombre: input.mvpNombre.trim(),
+    premioExtra: input.premioExtra.trim(),
+    equipoClaroIds: input.equipoClaroIds,
+    equipoOscuroIds: input.equipoOscuroIds,
+    registradoPorId: session.user.id,
+    createdAt: getArgentinaTimestamp(),
+  };
+
+  await saveMatchResultAndScoreProde(result);
   revalidatePath('/');
   return { success: true };
 }

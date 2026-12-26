@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   CheckCircle2,
+  LayoutGrid,
   Loader2,
   MessageCircle,
   UserMinus,
@@ -24,6 +25,7 @@ interface JoinMatchModalProps {
   currentUser: PublicUserProfile | null;
   onClose: () => void;
   onRequireAuth: () => void;
+  onOpenTactical: (match: MatchBooking) => void;
 }
 
 export default function JoinMatchModal({
@@ -31,6 +33,7 @@ export default function JoinMatchModal({
   currentUser,
   onClose,
   onRequireAuth,
+  onOpenTactical,
 }: JoinMatchModalProps) {
   const router = useRouter();
   const [posicion, setPosicion] = useState<Posicion>(
@@ -310,6 +313,19 @@ export default function JoinMatchModal({
               Este partido ya tiene el cupo completo o finalizado.
             </div>
           )}
+
+          {/* Pizarra táctica / Armar equipos */}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenTactical(match);
+            }}
+            className="w-full py-2.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/60 border border-emerald-600/50 text-emerald-200 text-xs font-extrabold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <LayoutGrid className="w-4 h-4 text-emerald-400" />
+            Abrir Pizarra Táctica • Armar equipos parejos
+          </button>
 
           {/* Coordinación por WhatsApp */}
           <a

@@ -161,6 +161,32 @@ const TABS = {
     'activo',
     'createdAt',
   ],
+  Prode: [
+    'id',
+    'matchId',
+    'userId',
+    'userNombre',
+    'userApodo',
+    'golesClaro',
+    'golesOscuro',
+    'mvpNombre',
+    'puntosGanados',
+    'evaluado',
+    'createdAt',
+  ],
+  Resultados: [
+    'id',
+    'matchId',
+    'golesClaro',
+    'golesOscuro',
+    'ganador',
+    'mvpNombre',
+    'premioExtra',
+    'equipoClaroIds',
+    'equipoOscuroIds',
+    'registradoPorId',
+    'createdAt',
+  ],
 };
 
 function buildInitialRows() {
@@ -210,6 +236,15 @@ function buildInitialRows() {
     Disponibilidad: [
       ['av-1', 'usr-lucas', 'Lucas Fernández', 'Lucho', 'Ituzaingó', 'Arquero', 'Competitivo', 'hoy', 'Libre hoy después de las 20:30hs por Padua, Ituzaingó o Castelar.', '5491144228899', 'true', today],
       ['av-2', 'usr-rami', 'Ramiro Acuña', 'Rama', 'Merlo', 'Mediocampista', 'Competitivo', 'noche', 'Me prendo de noche lunes a viernes en Merlo, Padua o Morón.', '5491167119022', 'true', today],
+    ],
+    Prode: [
+      ['prd-1', 'mat-ayer-jugado', 'usr-demo-jugador', 'Agustín Gómez', 'Agus', '6', '4', 'Nicolás Roldán', '45', 'true', yesterday],
+      ['prd-2', 'mat-ayer-jugado', 'usr-lucas', 'Lucas Fernández', 'Lucho', '5', '3', 'Agustín Gómez', '15', 'true', yesterday],
+      ['prd-3', 'mat-ayer-jugado', 'usr-nico', 'Nicolás Roldán', 'Nico', '4', '6', 'Ramiro Acuña', '5', 'true', yesterday],
+      ['prd-4', 'mat-hoy-padua', 'usr-lucas', 'Lucas Fernández', 'Lucho', '7', '5', 'Agustín Gómez', '0', 'false', today],
+    ],
+    Resultados: [
+      ['res-1', 'mat-ayer-jugado', '6', '4', 'claro', 'Nicolás Roldán', 'Se jugó por la Coca — Ganador +20 pts / Perdedor +8 pts Garra', 'usr-demo-jugador|usr-lucas', 'usr-nico|usr-rami', 'usr-demo-jugador', yesterday],
     ],
   };
 }

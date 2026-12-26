@@ -44,4 +44,6 @@ export const SHEET_TABS = {
   PARTICIPANTS: 'Inscripciones',
   RATINGS: 'Calificaciones',
   AVAILABILITY: 'Disponibilidad',
+  PRODE: 'Prode',
+  RESULTADOS: 'Resultados',
 } as const;

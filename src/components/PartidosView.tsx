@@ -8,16 +8,16 @@ import {
   Clock,
   Flame,
   Info,
+  LayoutGrid,
   MapPin,
-  Plus,
   RotateCcw,
   Search,
   Sparkles,
-  Trophy,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
+import FutsalHeroCarousel from '@/components/FutsalHeroCarousel';
 import type { MatchBooking, PublicUserProfile } from '@/types/faltauno';
 
 interface PartidosViewProps {
@@ -27,8 +27,10 @@ interface PartidosViewProps {
   totalVenues: number;
   totalCourts: number;
   onSelectMatch: (match: MatchBooking) => void;
+  onOpenTactical: (match: MatchBooking) => void;
   onOpenPublish: (mode: 'partido' | 'grupo') => void;
   onGoToCanchas: () => void;
+  onGoToProde: () => void;
 }
 
 type QuickChip = 'todos' | 'falta1' | 'hoy' | 'F5' | 'F7' | 'F11' | 'gratis';
@@ -63,8 +65,10 @@ export default function PartidosView({
   totalVenues,
   totalCourts,
   onSelectMatch,
+  onOpenTactical,
   onOpenPublish,
   onGoToCanchas,
+  onGoToProde,
 }: PartidosViewProps) {
   const [search, setSearch] = useState('');
   const [modalidad, setModalidad] = useState('Todos');
@@ -141,205 +145,73 @@ export default function PartidosView({
   return (
     <section className="fade-in space-y-6">
       {/* ============================================ */}
-      {/* HERO PRINCIPAL IMPACTANTE                    */}
+      {/* CAROUSEL HERO INTERACTIVO DE FUTSAL          */}
       {/* ============================================ */}
-      <div className="relative overflow-hidden rounded-3xl border border-emerald-500/30 hero-glow shadow-2xl">
-        {/* Textura sutil tipo cancha */}
-        <div className="absolute inset-0 pitch-grid-bg opacity-60 pointer-events-none" />
-        <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full border border-emerald-400/15 pointer-events-none" />
-        <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full border border-emerald-400/10 pointer-events-none" />
+      <FutsalHeroCarousel
+        activeMatchesCount={activeMatches.length}
+        urgentCount={urgentCount}
+        totalPlayers={totalPlayers}
+        totalVenues={totalVenues}
+        totalCourts={totalCourts}
+        onOpenPublish={onOpenPublish}
+        onGoToCanchas={onGoToCanchas}
+        onGoToProde={onGoToProde}
+      />
 
-        <div className="relative z-10 p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Izquierda: Mensaje principal + CTAs */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Zona Oeste • Padua, Ituzaingó, Castelar, Merlo y Morón
+      {/* Partido destacado horizontal */}
+      {featuredMatch && (
+        <div className="bg-gradient-to-r from-[#0b1912] via-zinc-900/90 to-zinc-900/80 border border-emerald-500/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+                <Sparkles className="w-3 h-3" /> Partido destacado
+              </span>
+              <span className="text-xs font-extrabold text-emerald-300">
+                {featuredMatch.modalidad} • {featuredMatch.nivel} •{' '}
+                {formatFriendlyDate(featuredMatch.fecha)}{' '}
+                {featuredMatch.horaInicio}hs
+              </span>
             </div>
+            <h3 className="text-base sm:text-lg font-black text-white">
+              {featuredMatch.venueNombre}{' '}
+              <span className="text-xs font-medium text-zinc-400">
+                ({featuredMatch.courtNombre} • {featuredMatch.barrio})
+              </span>
+            </h3>
+          </div>
 
-            <div className="space-y-2.5">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-[1.08]">
-                Armá tu partido.{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-emerald-400 to-teal-300">
-                  Completá la cancha.
-                </span>
-              </h2>
-              <p className="text-zinc-300 text-sm sm:text-base max-w-xl leading-relaxed">
-                Sumate solo o con amigos a partidos reales cerca tuyo, o elegí un
-                horario en nuestros estadios para abrir un turno colaborativo con
-                jugadores verificados por{' '}
-                <strong className="text-white">Nivel Real</strong> y{' '}
-                <strong className="text-sky-300">Fair Play</strong>.
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="text-left md:text-right">
+              <p className="text-[11px] font-bold text-amber-300">
+                {Math.max(
+                  0,
+                  featuredMatch.cupoTotal - featuredMatch.cupoOcupado
+                ) === 1
+                  ? '🔥 ¡Literalmente FALTA UNO!'
+                  : `Quedan ${Math.max(
+                      0,
+                      featuredMatch.cupoTotal - featuredMatch.cupoOcupado
+                    )} lugares`}
+              </p>
+              <p className="text-xs text-zinc-300 font-semibold">
+                {featuredMatch.esBonificado
+                  ? 'Sin cargo'
+                  : `$${featuredMatch.precioPorJugador.toLocaleString(
+                      'es-AR'
+                    )} x jugador`}{' '}
+                • {featuredMatch.cupoOcupado}/{featuredMatch.cupoTotal}
               </p>
             </div>
-
-            {/* CTAs principales */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                onClick={() => onOpenPublish('partido')}
-                className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-pitch-950 font-black text-sm transition-all flex items-center gap-2 shadow-xl shadow-emerald-950/70 cursor-pointer"
-              >
-                <Plus className="w-4 h-4 stroke-[3]" />
-                Abrir un turno ahora
-              </button>
-              <button
-                onClick={onGoToCanchas}
-                className="px-5 py-3 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border border-emerald-500/40 text-emerald-200 font-bold text-sm transition-all flex items-center gap-2 cursor-pointer"
-              >
-                <MapPin className="w-4 h-4 text-emerald-400" />
-                Ver canchas libres
-              </button>
-              <button
-                onClick={() => onOpenPublish('grupo')}
-                className="px-4 py-3 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 font-semibold text-sm transition-all flex items-center gap-2 cursor-pointer"
-              >
-                <Users className="w-4 h-4 text-emerald-300" />
-                Sumar mi grupo
-              </button>
-            </div>
-
-            {/* Métricas en vivo */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
-              <div className="bg-black/35 backdrop-blur-sm border border-white/10 rounded-2xl px-3.5 py-2.5">
-                <p className="text-lg sm:text-xl font-black text-white">
-                  {activeMatches.length}
-                </p>
-                <p className="text-[11px] text-zinc-400 font-medium">
-                  Partidos activos
-                </p>
-              </div>
-              <div className="bg-black/35 backdrop-blur-sm border border-amber-500/25 rounded-2xl px-3.5 py-2.5">
-                <p className="text-lg sm:text-xl font-black text-amber-300 flex items-center gap-1">
-                  {urgentCount}
-                  {urgentCount > 0 && <Flame className="w-4 h-4" />}
-                </p>
-                <p className="text-[11px] text-zinc-400 font-medium">
-                  Urgentes ¡Falta 1!
-                </p>
-              </div>
-              <div className="bg-black/35 backdrop-blur-sm border border-white/10 rounded-2xl px-3.5 py-2.5">
-                <p className="text-lg sm:text-xl font-black text-emerald-300">
-                  {totalPlayers}
-                </p>
-                <p className="text-[11px] text-zinc-400 font-medium">
-                  Jugadores registrados
-                </p>
-              </div>
-              <div className="bg-black/35 backdrop-blur-sm border border-white/10 rounded-2xl px-3.5 py-2.5">
-                <p className="text-lg sm:text-xl font-black text-white">
-                  {totalVenues}{' '}
-                  <span className="text-xs font-semibold text-zinc-400">
-                    ({totalCourts})
-                  </span>
-                </p>
-                <p className="text-[11px] text-zinc-400 font-medium">
-                  Estadios (canchas)
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Derecha: Tarjeta destacada "¡El partido más cerca de completarse!" */}
-          <div className="lg:col-span-5">
-            {featuredMatch ? (
-              <div className="bg-[#0a1410]/90 backdrop-blur-md border border-emerald-500/35 rounded-3xl p-5 shadow-2xl space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-full">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Partido destacado
-                  </span>
-                  <span className="text-xs font-extrabold text-emerald-300">
-                    {featuredMatch.modalidad} • {featuredMatch.nivel}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-black text-white">
-                    {featuredMatch.venueNombre}
-                  </h3>
-                  <p className="text-xs text-zinc-400 mt-0.5 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                    {featuredMatch.courtNombre} • {featuredMatch.barrio}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 bg-black/40 border border-white/10 rounded-2xl p-3 text-xs">
-                  <div>
-                    <p className="text-zinc-500 font-medium">Cuándo</p>
-                    <p className="text-white font-bold mt-0.5">
-                      {formatFriendlyDate(featuredMatch.fecha)} •{' '}
-                      {featuredMatch.horaInicio}hs
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-zinc-500 font-medium">Valor x jugador</p>
-                    <p className="text-emerald-300 font-black text-sm mt-0.5">
-                      {featuredMatch.esBonificado
-                        ? 'Sin cargo'
-                        : `$${featuredMatch.precioPorJugador.toLocaleString('es-AR')}`}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-zinc-300">
-                      {Math.max(
-                        0,
-                        featuredMatch.cupoTotal - featuredMatch.cupoOcupado
-                      ) === 1
-                        ? '🔥 ¡Literalmente FALTA UNO!'
-                        : `Quedan ${Math.max(
-                            0,
-                            featuredMatch.cupoTotal - featuredMatch.cupoOcupado
-                          )} lugares libres`}
-                    </span>
-                    <span className="text-emerald-300">
-                      {featuredMatch.cupoOcupado}/{featuredMatch.cupoTotal}
-                    </span>
-                  </div>
-                  <div className="w-full h-2.5 bg-zinc-900 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(
-                            (featuredMatch.cupoOcupado /
-                              featuredMatch.cupoTotal) *
-                              100
-                          )
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => onSelectMatch(featuredMatch)}
-                  className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-emerald-950/60"
-                >
-                  Sumarme a este partido
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="bg-black/30 border border-emerald-500/25 rounded-3xl p-6 text-center space-y-3">
-                <Trophy className="w-10 h-10 text-emerald-400 mx-auto" />
-                <p className="text-base font-bold text-white">
-                  ¡Sé el primero en abrir un turno hoy!
-                </p>
-                <button
-                  onClick={() => onOpenPublish('partido')}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-pitch-950 text-xs font-extrabold cursor-pointer"
-                >
-                  Publicar primer partido
-                </button>
-              </div>
-            )}
+            <button
+              onClick={() => onSelectMatch(featuredMatch)}
+              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-pitch-950 font-black text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer transition-all shadow-lg"
+            >
+              Sumarme ahora
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ============================================ */}
       {/* CÓMO FUNCIONA (3 PASOS AMIGABLES)            */}
@@ -572,12 +444,6 @@ export default function PartidosView({
                 m.participants.some((p) => p.userId === currentUser.id)
             );
             const faltaUno = libres === 1;
-            const orgInitials = m.organizadorNombre
-              .split(' ')
-              .slice(0, 2)
-              .map((w) => w[0])
-              .join('')
-              .toUpperCase();
 
             return (
               <article
@@ -695,14 +561,15 @@ export default function PartidosView({
 
                 {/* Footer acciones */}
                 <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="w-6 h-6 rounded-lg bg-zinc-800 text-emerald-300 text-[10px] font-black flex items-center justify-center shrink-0">
-                      {orgInitials}
-                    </span>
-                    <span className="text-[11px] text-zinc-400 truncate">
-                      {m.organizadorNombre}
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenTactical(m)}
+                    title="Abrir pizarra táctica y armar equipos parejos"
+                    className="px-2.5 py-2 rounded-xl bg-zinc-950 hover:bg-emerald-950/60 border border-zinc-800 hover:border-emerald-600/50 text-emerald-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all shrink-0"
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    Armar equipos
+                  </button>
                   <button
                     onClick={() => onSelectMatch(m)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${

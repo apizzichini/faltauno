@@ -15,11 +15,13 @@ import type {
   MatchBooking,
   MatchEstado,
   MatchParticipant,
+  MatchResult,
   Modalidad,
   Nivel,
   PilotDatabase,
   PlayerRating,
   Posicion,
+  ProdePrediction,
   PublicUserProfile,
   UserProfile,
   UserRole,
@@ -239,6 +241,32 @@ export const SHEET_HEADERS = {
     'mensaje',
     'whatsapp',
     'activo',
+    'createdAt',
+  ],
+  [SHEET_TABS.PRODE]: [
+    'id',
+    'matchId',
+    'userId',
+    'userNombre',
+    'userApodo',
+    'golesClaro',
+    'golesOscuro',
+    'mvpNombre',
+    'puntosGanados',
+    'evaluado',
+    'createdAt',
+  ],
+  [SHEET_TABS.RESULTADOS]: [
+    'id',
+    'matchId',
+    'golesClaro',
+    'golesOscuro',
+    'ganador',
+    'mvpNombre',
+    'premioExtra',
+    'equipoClaroIds',
+    'equipoOscuroIds',
+    'registradoPorId',
     'createdAt',
   ],
 };
@@ -515,6 +543,101 @@ function rowToAvailability(r: string[]): AvailabilityPost {
   };
 }
 
+function prodeToRow(p: ProdePrediction) {
+  return [
+    p.id,
+    p.matchId,
+    p.userId,
+    p.userNombre,
+    p.userApodo,
+    p.golesClaro,
+    p.golesOscuro,
+    p.mvpNombre,
+    p.puntosGanados,
+    p.evaluado,
+    p.createdAt,
+  ];
+}
+
+function rowToProde(r: string[]): ProdePrediction {
+  return {
+    id: r[0] || '',
+    matchId: r[1] || '',
+    userId: r[2] || '',
+    userNombre: r[3] || '',
+    userApodo: r[4] || '',
+    golesClaro: toNum(r[5], 0),
+    golesOscuro: toNum(r[6], 0),
+    mvpNombre: r[7] || '',
+    puntosGanados: toNum(r[8], 0),
+    evaluado: toBool(r[9]),
+    createdAt: r[10] || '',
+  };
+}
+
+function resultToRow(res: MatchResult) {
+  return [
+    res.id,
+    res.matchId,
+    res.golesClaro,
+    res.golesOscuro,
+    res.ganador,
+    res.mvpNombre,
+    res.premioExtra,
+    serializeList(res.equipoClaroIds),
+    serializeList(res.equipoOscuroIds),
+    res.registradoPorId,
+    res.createdAt,
+  ];
+}
+
+function rowToResult(r: string[]): MatchResult {
+  return {
+    id: r[0] || '',
+    matchId: r[1] || '',
+    golesClaro: toNum(r[2], 0),
+    golesOscuro: toNum(r[3], 0),
+    ganador: (r[4] as MatchResult['ganador']) || 'empate',
+    mvpNombre: r[5] || '',
+    premioExtra: r[6] || '',
+    equipoClaroIds: parseList<string>(r[7]),
+    equipoOscuroIds: parseList<string>(r[8]),
+    registradoPorId: r[9] || '',
+    createdAt: r[10] || '',
+  };
+}
+
+async function readRangeSafe(tab: string, range: string): Promise<string[][]> {
+  try {
+    return await readRange(tab, range);
+  } catch {
+    return [];
+  }
+}
+
+async function ensureSheetTab(tab: string, headers: string[]) {
+  const sheets = await getGoogleSheetsClient();
+  const spreadsheetId = getSpreadsheetId();
+  const meta = await sheets.spreadsheets.get({ spreadsheetId });
+  const exists = (meta.data.sheets || []).some(
+    (s) => s.properties?.title === tab
+  );
+  if (!exists) {
+    await sheets.spreadsheets.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        requests: [{ addSheet: { properties: { title: tab } } }],
+      },
+    });
+    await sheets.spreadsheets.values.update({
+      spreadsheetId,
+      range: `${tab}!A1`,
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: [headers] },
+    });
+  }
+}
+
 // ============================================================
 // REPOSITORIO UNIFICADO (FÁCIL DE MIGRAR LUEGO A SUPABASE)
 // ============================================================
@@ -523,7 +646,15 @@ export async function loadDatabase(): Promise<{
   db: PilotDatabase;
 }> {
   if (!isGoogleSheetsConfigured()) {
-    return { storageMode: 'pilot-local', db: readLocalDb() };
+    const db = readLocalDb();
+    return {
+      storageMode: 'pilot-local',
+      db: {
+        ...db,
+        prode: db.prode || [],
+        resultados: db.resultados || [],
+      },
+    };
   }
 
   try {
@@ -535,6 +666,8 @@ export async function loadDatabase(): Promise<{
       participantRows,
       ratingRows,
       availRows,
+      prodeRows,
+      resultRows,
     ] = await Promise.all([
       readRange(SHEET_TABS.USERS, 'A2:S'),
       readRange(SHEET_TABS.VENUES, 'A2:M'),
@@ -543,6 +676,8 @@ export async function loadDatabase(): Promise<{
       readRange(SHEET_TABS.PARTICIPANTS, 'A2:J'),
       readRange(SHEET_TABS.RATINGS, 'A2:L'),
       readRange(SHEET_TABS.AVAILABILITY, 'A2:L'),
+      readRangeSafe(SHEET_TABS.PRODE, 'A2:K'),
+      readRangeSafe(SHEET_TABS.RESULTADOS, 'A2:K'),
     ]);
 
     return {
@@ -555,6 +690,8 @@ export async function loadDatabase(): Promise<{
         participants: participantRows.filter((r) => r[0]).map(rowToParticipant),
         ratings: ratingRows.filter((r) => r[0]).map(rowToRating),
         availability: availRows.filter((r) => r[0]).map(rowToAvailability),
+        prode: prodeRows.filter((r) => r[0]).map(rowToProde),
+        resultados: resultRows.filter((r) => r[0]).map(rowToResult),
       },
     };
   } catch (err) {
@@ -562,7 +699,15 @@ export async function loadDatabase(): Promise<{
       'Fallo leyendo Google Sheets, usando respaldo local de contingencia:',
       err
     );
-    return { storageMode: 'pilot-local', db: readLocalDb() };
+    const db = readLocalDb();
+    return {
+      storageMode: 'pilot-local',
+      db: {
+        ...db,
+        prode: db.prode || [],
+        resultados: db.resultados || [],
+      },
+    };
   }
 }
 
@@ -791,4 +936,110 @@ export function hydrateMatches(
     ...m,
     participants: participants.filter((p) => p.matchId === m.id),
   }));
+}
+
+export async function saveProdePrediction(prediction: ProdePrediction) {
+  const { storageMode, db } = await loadDatabase();
+  const existingList = (db.prode || []).filter(
+    (p) => !(p.matchId === prediction.matchId && p.userId === prediction.userId)
+  );
+  const nextProde = [prediction, ...existingList];
+
+  if (storageMode === 'pilot-local') {
+    db.prode = nextProde;
+    writeLocalDb(db);
+    return;
+  }
+
+  await ensureSheetTab(SHEET_TABS.PRODE, SHEET_HEADERS[SHEET_TABS.PRODE]);
+  await rewriteTab(
+    SHEET_TABS.PRODE,
+    SHEET_HEADERS[SHEET_TABS.PRODE],
+    nextProde.map(prodeToRow)
+  );
+}
+
+export function calculateProdePoints(
+  pred: ProdePrediction,
+  result: MatchResult
+): number {
+  let pts = 5; // Participación ("Todos Ganan")
+  const predWinner: MatchResult['ganador'] =
+    pred.golesClaro > pred.golesOscuro
+      ? 'claro'
+      : pred.golesOscuro > pred.golesClaro
+      ? 'oscuro'
+      : 'empate';
+
+  if (
+    pred.golesClaro === result.golesClaro &&
+    pred.golesOscuro === result.golesOscuro
+  ) {
+    pts += 30; // Resultado exacto
+  } else if (predWinner === result.ganador) {
+    pts += 10; // Acertó ganador / empate
+  }
+
+  if (
+    result.mvpNombre &&
+    pred.mvpNombre &&
+    pred.mvpNombre.trim().toLowerCase() === result.mvpNombre.trim().toLowerCase()
+  ) {
+    pts += 15; // Acertó MVP / Goleador
+  }
+
+  return pts;
+}
+
+export async function saveMatchResultAndScoreProde(result: MatchResult) {
+  const { storageMode, db } = await loadDatabase();
+
+  const nextResultados = [
+    result,
+    ...(db.resultados || []).filter((r) => r.matchId !== result.matchId),
+  ];
+
+  const nextProde = (db.prode || []).map((p) => {
+    if (p.matchId !== result.matchId) return p;
+    return {
+      ...p,
+      puntosGanados: calculateProdePoints(p, result),
+      evaluado: true,
+    };
+  });
+
+  // Marca el partido como jugado automáticamente si no lo estaba
+  const nextMatches = db.matches.map((m) =>
+    m.id === result.matchId ? { ...m, estado: 'jugado' as MatchEstado } : m
+  );
+
+  if (storageMode === 'pilot-local') {
+    db.resultados = nextResultados;
+    db.prode = nextProde;
+    db.matches = nextMatches;
+    writeLocalDb(db);
+    return;
+  }
+
+  await ensureSheetTab(
+    SHEET_TABS.RESULTADOS,
+    SHEET_HEADERS[SHEET_TABS.RESULTADOS]
+  );
+  await ensureSheetTab(SHEET_TABS.PRODE, SHEET_HEADERS[SHEET_TABS.PRODE]);
+
+  await rewriteTab(
+    SHEET_TABS.RESULTADOS,
+    SHEET_HEADERS[SHEET_TABS.RESULTADOS],
+    nextResultados.map(resultToRow)
+  );
+  await rewriteTab(
+    SHEET_TABS.PRODE,
+    SHEET_HEADERS[SHEET_TABS.PRODE],
+    nextProde.map(prodeToRow)
+  );
+  await rewriteTab(
+    SHEET_TABS.MATCHES,
+    SHEET_HEADERS[SHEET_TABS.MATCHES],
+    nextMatches.map(matchToRow)
+  );
 }

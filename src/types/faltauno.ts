@@ -177,6 +177,34 @@ export interface AvailabilityPost {
   createdAt: string;
 }
 
+export interface ProdePrediction {
+  id: string;
+  matchId: string;
+  userId: string;
+  userNombre: string;
+  userApodo: string;
+  golesClaro: number;
+  golesOscuro: number;
+  mvpNombre: string;
+  puntosGanados: number;
+  evaluado: boolean;
+  createdAt: string;
+}
+
+export interface MatchResult {
+  id: string;
+  matchId: string;
+  golesClaro: number;
+  golesOscuro: number;
+  ganador: 'claro' | 'oscuro' | 'empate';
+  mvpNombre: string;
+  premioExtra: string;
+  equipoClaroIds: string[];
+  equipoOscuroIds: string[];
+  registradoPorId: string;
+  createdAt: string;
+}
+
 export interface PilotDatabase {
   users: UserProfile[];
   venues: Venue[];
@@ -185,6 +213,8 @@ export interface PilotDatabase {
   participants: MatchParticipant[];
   ratings: PlayerRating[];
   availability: AvailabilityPost[];
+  prode: ProdePrediction[];
+  resultados: MatchResult[];
 }
 
 export interface AppBootstrapData {
@@ -196,4 +226,6 @@ export interface AppBootstrapData {
   matches: MatchBooking[];
   ratings: PlayerRating[];
   availability: AvailabilityPost[];
+  prode: ProdePrediction[];
+  resultados: MatchResult[];
 }

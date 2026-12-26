@@ -8,6 +8,7 @@ import {
   MapPin,
   Plus,
   Star,
+  Trophy,
   User,
   Users,
 } from 'lucide-react';
@@ -18,15 +19,24 @@ import JoinMatchModal from '@/components/JoinMatchModal';
 import JugadoresView from '@/components/JugadoresView';
 import PartidosView from '@/components/PartidosView';
 import PerfilView from '@/components/PerfilView';
+import ProdeRankingView from '@/components/ProdeRankingView';
 import PublishMatchModal from '@/components/PublishMatchModal';
+import TacticalBoardModal from '@/components/TacticalBoardModal';
 import type { AppBootstrapData, MatchBooking } from '@/types/faltauno';
 
-type TabKey = 'partidos' | 'jugadores' | 'canchas' | 'calificar' | 'perfil';
+type TabKey =
+  | 'partidos'
+  | 'jugadores'
+  | 'canchas'
+  | 'prode'
+  | 'calificar'
+  | 'perfil';
 
 export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
   const [activeTab, setActiveTab] = useState<TabKey>('partidos');
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [tacticalMatchId, setTacticalMatchId] = useState<string | null>(null);
   const [publishState, setPublishState] = useState<{
     open: boolean;
     mode?: 'partido' | 'grupo';
@@ -38,6 +48,11 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
   const selectedMatch = useMemo<MatchBooking | null>(
     () => data.matches.find((m) => m.id === selectedMatchId) || null,
     [data.matches, selectedMatchId]
+  );
+
+  const tacticalMatch = useMemo<MatchBooking | null>(
+    () => data.matches.find((m) => m.id === tacticalMatchId) || null,
+    [data.matches, tacticalMatchId]
   );
 
   // Cantidad de compañeros pendientes de calificar
@@ -110,6 +125,11 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
       key: 'canchas',
       label: 'Canchas',
       icon: <MapPin className="w-4 h-4" />,
+    },
+    {
+      key: 'prode',
+      label: 'Prode',
+      icon: <Trophy className="w-4 h-4" />,
     },
     {
       key: 'calificar',
@@ -231,8 +251,10 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
             totalVenues={data.venues.length}
             totalCourts={data.courts.length}
             onSelectMatch={(m) => setSelectedMatchId(m.id)}
+            onOpenTactical={(m) => setTacticalMatchId(m.id)}
             onOpenPublish={(mode) => handleOpenPublish(mode)}
             onGoToCanchas={() => setActiveTab('canchas')}
+            onGoToProde={() => setActiveTab('prode')}
           />
         )}
 
@@ -258,6 +280,17 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
           />
         )}
 
+        {activeTab === 'prode' && (
+          <ProdeRankingView
+            users={data.users}
+            matches={data.matches}
+            prode={data.prode}
+            resultados={data.resultados}
+            currentUser={data.currentUser}
+            onRequireAuth={() => setAuthModalOpen(true)}
+          />
+        )}
+
         {activeTab === 'calificar' && (
           <CalificarView
             matches={data.matches}
@@ -278,8 +311,8 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
       </main>
 
       {/* NAVEGACIÓN INFERIOR MOBILE */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#090d0b]/95 backdrop-blur-md border-t border-emerald-900/40 px-2 py-2">
-        <div className="max-w-md mx-auto grid grid-cols-5 gap-1">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#090d0b]/95 backdrop-blur-md border-t border-emerald-900/40 px-1.5 py-2">
+        <div className="max-w-lg mx-auto grid grid-cols-6 gap-0.5">
           {navItems.map((item) => {
             const active = activeTab === item.key;
             return (
@@ -325,6 +358,13 @@ export default function FaltaUnoApp({ data }: { data: AppBootstrapData }) {
         currentUser={data.currentUser}
         onClose={() => setSelectedMatchId(null)}
         onRequireAuth={() => setAuthModalOpen(true)}
+        onOpenTactical={(m) => setTacticalMatchId(m.id)}
+      />
+
+      <TacticalBoardModal
+        match={tacticalMatch}
+        users={data.users}
+        onClose={() => setTacticalMatchId(null)}
       />
     </div>
   );
