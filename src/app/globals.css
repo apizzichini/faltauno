@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --color-pitch-950: #04120c;
+  --color-pitch-900: #071d14;
+  --color-pitch-800: #0d2e20;
+  --color-pitch-700: #14422f;
+}
+
+html,
+body {
+  background-color: #090d0b;
+  background-image: radial-gradient(circle at 50% 0%, #0e2e20 0%, #090d0b 48%);
+  background-attachment: fixed;
+  color: #f3f4f6;
+  font-family: var(--font-inter), "Inter", system-ui, sans-serif;
+  min-height: 100vh;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar personalizada */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0d1411;
+}
+::-webkit-scrollbar-thumb {
+  background: #1f3d2e;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+
+/* Animaciones suaves */
+.fade-in {
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.star-btn {
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.star-btn:hover {
+  transform: scale(1.18);
+}
+
+.pitch-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(16, 185, 129, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.hero-glow {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(16, 185, 129, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 15% 85%, rgba(52, 211, 153, 0.12) 0%, transparent 40%),
+    linear-gradient(135deg, #0b1912 0%, #09120e 55%, #07100c 100%);
+}
+
+option {
+  background-color: #090d0b;
+  color: #f3f4f6;
+}
