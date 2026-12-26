@@ -1,0 +1,33 @@
+{
+  "name": "falta-uno",
+  "version": "0.1.0",
+  "description": "Falta Uno - Buscador de Partidos, Jugadores y Reserva Colaborativa de Canchas (Zona Oeste GBA)",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "sheets:init": "node scripts/init-google-sheet.mjs"
+  },
+  "dependencies": {
+    "framer-motion": "^12.6.0",
+    "googleapis": "^148.0.0",
+    "jose": "^6.0.10",
+    "lucide-react": "^0.487.0",
+    "next": "^16.1.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "sonner": "^2.0.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "^16.1.6",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}
